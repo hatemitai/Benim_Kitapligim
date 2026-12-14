@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1717">
+  <meta name="description" content="Buket Çalışkan'ın kişisel kitaplığı — kitap arama, favoriler ve kitap tekrar alım uyarısı.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Buket Kitaplığım">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/kitaplik-3d.css">
+  <title>Buket Çalışkan — Kitaplığım</title>
+</head>
+<body>
+<div id="app" class="app-shell">
+  <aside class="sidebar" aria-label="Ana menü">
+    <div class="brand"><img src="./assets/logo.webp" alt="Buket Çalışkan logosu"><div class="brand-caption">KİŞİSEL KİTAPLIK</div></div>
+    <div class="side-section-title">KOLEKSİYON</div>
+    <nav class="side-nav" aria-label="Kitaplık menüsü">
+      <button type="button" class="nav-item active" data-view="all"><span class="nav-icon">▦</span> Kitaplığım <span id="navCount" class="nav-count">0</span></button>
+      <button type="button" class="nav-item" data-view="favorites"><span class="nav-icon">♡</span> Favori Kitaplarım</button>
+      <button type="button" class="nav-item" data-view="shop"><span class="nav-icon">⌑</span> Kitap Satın Al</button>
+    </nav>
+    <div class="side-bottom">
+      <div class="sidebar-quote"><span>“</span> Bir kitap, bir başka hayatın kapısını aralar.</div>
+      <div id="adminBadge" class="admin-badge" hidden>● Yönetici girişi açık</div>
+      <button class="sidebar-admin" id="sidebarAdmin" type="button">♧ <span>Yönetici Girişi</span></button>
+      <div class="side-foot">Buket Çalışkan · Kişisel arşiv</div>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="mobile-brand"><img src="./assets/logo.webp" alt="Buket Çalışkan"><span>BUKET <b>ÇALIŞKAN</b></span></div>
+      <div class="topbar-label">ÖZEL KİTAP KOLEKSİYONU <span class="soft-dot">✦</span> KİTAPLARIN BÜYÜLÜ DÜNYASI</div>
+      <div class="topbar-right"><span id="syncState" class="sync-state"><span class="online-dot"></span> Güncel</span><button type="button" id="topAdmin" class="top-admin" title="Yönetici girişi">♙ <span>Yönetici</span></button></div>
+    </header>
+
+    <main class="main-content">
+      <section class="hero" id="hero">
+        <div class="hero-grain" aria-hidden="true"></div>
+        <div class="hero-copy"><p class="eyebrow">✧ BUKET ÇALIŞKAN'IN KİTAP EVRENİ ✧</p><h1>Her kitapta<br><em>yeni bir dünya.</em></h1><p>Okuduğum, okuyacağım ve kalbimde yer eden kitapların kişisel arşivi. Bir kitabı yeniden almadan önce burada arayın.</p><div class="hero-actions"><button class="primary-cta" id="heroExplore" type="button">Kitapları Keşfet <span>↗</span></button><span class="hero-note">✦ Okumanın izinde</span></div></div>
+        <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-book hero-book-back"><span>THE<br>STORY<br>GOES<br>ON</span></div><div class="hero-book hero-book-front"><span>BUKET'İN<br>KİTAPLIĞI</span><div class="book-art-line"></div><small>✦ ✦ ✦</small></div><div class="hero-spark">✧</div></div>
+      </section>
+
+      <section class="stats" aria-label="Kitaplık istatistikleri">
+        <div class="stat"><div class="stat-icon">▤</div><div><span>TOPLAM ESER</span><strong id="statTotal">—</strong></div></div>
+        <div class="stat"><div class="stat-icon">♧</div><div><span>OKUNAN</span><strong id="statRead">—</strong></div></div>
+        <div class="stat"><div class="stat-icon">♡</div><div><span>FAVORİ</span><strong id="statFavorite">—</strong></div></div>
+        <div class="stat"><div class="stat-icon">⌁</div><div><span>YAZAR</span><strong id="statAuthors">—</strong></div></div>
+      </section>
+
+      <section id="libraryView" class="view-section">
+        <div class="section-head"><div><p class="eyebrow section-eyebrow">ÖZENLE BİRİKTİRİLEN SAYFALAR</p><h2 id="libraryHeading">Kitaplığım <span class="ornament">✦</span></h2><p id="librarySubheading" class="muted">Tüm kitaplar tek bir yerde, her zaman elinizin altında.</p></div><button type="button" class="add-button admin-only" id="addBookBtn" hidden>＋ <span>Yeni Kitap Ekle</span></button></div>
+        <div class="toolbar"><label class="search-wrap"><span>⌕</span><input id="librarySearch" type="search" autocomplete="off" placeholder="Kitap adı, yazar veya ISBN ile ara..." aria-label="Kitap ara"><kbd>⌕</kbd></label><select id="statusFilter" aria-label="Okuma durumuna göre filtrele"><option value="">Tüm Durumlar</option><option value="Okunacak">Okunacak</option><option value="Okunuyor">Okunuyor</option><option value="Okundu">Okundu</option><option value="Yarım bırakıldı">Yarım bırakıldı</option><option value="Ödünç Verildi">Ödünç Verildi</option></select><select id="sortSelect" aria-label="Sıralama"><option value="title">Ada Göre A–Z</option><option value="newest">En Yeni Eklenen</option><option value="author">Yazara Göre</option></select></div>
+        <div id="duplicateNotice" class="duplicate-notice" hidden></div>
+        <div class="list-info"><span id="resultCount">Kitaplar yükleniyor...</span><span class="read-only-label">◎ <span id="accessText">Ziyaretçi görünümü · Salt okunur</span></span></div>
+        <div id="bookGrid" class="book-grid" aria-live="polite"></div>
+        <div id="emptyState" class="empty-state" hidden><span>▧</span><h3>Aradığınız kitap bulunamadı</h3><p>Kitabın adını veya yazarını farklı yazarak tekrar arayın.</p></div>
+      </section>
+
+      <section id="shopView" class="view-section" hidden><div class="section-head"><div><p class="eyebrow section-eyebrow">YENİ HİKÂYELERE YOLCULUK</p><h2>Kitap Satın Al <span class="ornament">✦</span></h2><p class="muted">Satın almadan önce kitaplığınızda bulunup bulunmadığını kontrol edin.</p></div></div><div class="shop-panel"><span class="shop-decoration">♧</span><h3>Yeni bir kitaba mı göz koydunuz?</h3><p>Kitabın adını yazın. Önce koleksiyonunuzda arayalım, ardından kitapçılardaki arama sayfalarını açın.</p><label class="search-wrap shop-search"><span>⌕</span><input id="shopSearch" type="search" placeholder="Almak istediğiniz kitabın adı..."></label><div id="shopDuplicate" class="shop-matches" aria-live="polite"></div><div id="shopLinks" class="merchant-links"></div><p class="hint">Alışveriş, seçtiğiniz mağazanın kendi sitesinde tamamlanır. Bu uygulamada ödeme veya sipariş bilgisi alınmaz.</p></div></section>
+      <footer>♧ &nbsp; Buket Çalışkan Kitaplığım &nbsp; · &nbsp; Kitaplar paylaşılır, satılmaz. <span>✦</span> Her sayfa yeni bir başlangıç.</footer>
+    </main>
+  </div>
+</div>
+<nav class="mobile-nav" aria-label="Mobil menü"><button type="button" class="active" data-view="all"><span>▦</span>Kitaplığım</button><button type="button" data-view="favorites"><span>♡</span>Favorilerim</button><button type="button" data-view="shop"><span>⌑</span>Satın Al</button><button type="button" id="mobileAdmin"><span>♙</span>Yönetici</button></nav>
+<button type="button" id="scrollTop" class="scroll-top" aria-label="Sayfa başına dön" title="Başa dön">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="detailDialog" class="modal detail-dialog"><div class="dialog-content"><button class="dialog-close" data-close="detailDialog" aria-label="Kapat">×</button><div class="detail-layout"><div class="detail-cover"><img id="detailCover" alt="Kitap kapağı"><div class="detail-cover-fallback" id="detailCoverFallback">📖</div></div><div class="detail-info"><div class="eyebrow" id="detailGenre">KİTAP ARŞİVİ</div><h2 id="detailTitle"></h2><p id="detailAuthor" class="detail-author"></p><div class="book-tags" id="detailTags"></div><div class="detail-section"><h3>Konu</h3><p id="detailDescription"></p></div><div class="detail-section"><h3>Durum</h3><p id="detailStatus"></p></div><div class="detail-section"><h3>Notlar</h3><p id="detailNotes"></p></div><div id="detailMeta" class="detail-meta"></div><div class="detail-actions"><button class="outline-button admin-only" id="editBookBtn" hidden>✎ Düzenle</button><button class="outline-button admin-only" id="favoriteBtn" hidden>♡ Favoriye Ekle</button><button class="outline-button admin-only danger" id="deleteBookBtn" hidden>Sil</button></div><div class="buy-title">BU KİTABI SATIN ALMAK İÇİN</div><div id="detailMerchantLinks" class="detail-merchants"></div></div></div></div></dialog>
+
+<dialog id="loginDialog" class="modal login-dialog"><div class="dialog-content"><button class="dialog-close" data-close="loginDialog" aria-label="Kapat">×</button><div class="login-icon">♙</div><p class="eyebrow">YALNIZCA YETKİLİ YÖNETİCİ</p><h2>Yönetici Girişi</h2><p class="muted">Güvenlik nedeniyle site içine parola kaydedilmez. GitHub hesabınız için yalnızca bu depoya <b>Contents: Read and write</b> izni tanımlanmış ince yetkili erişim anahtarınızı kullanın.</p><form id="loginForm"><label>GitHub erişim anahtarı<input id="githubToken" type="password" autocomplete="off" required placeholder="github_pat_..."></label><button type="submit" class="primary-cta wide" id="loginSubmit">GitHub ile doğrula →</button></form><p class="hint">Oturum sayfa yenilendiğinde korunur; tarayıcı sekmesi kapandığında anahtar silinir. GitHub anahtarını asla ziyaretçilerle paylaşmayın.</p><p id="loginError" class="form-error" role="alert"></p><div id="loginSignedIn" hidden><p class="success-line" id="signedInAs"></p><button class="outline-button" type="button" id="logoutBtn">Oturumu Kapat</button></div></div></dialog>
+
+<dialog id="editorDialog" class="modal editor-dialog"><div class="dialog-content"><button class="dialog-close" data-close="editorDialog" aria-label="Kapat">×</button><p class="eyebrow">KİTAPLIK YÖNETİMİ</p><h2 id="editorTitle">Kitap Ekle</h2><form id="bookForm"><div class="upload-card"><div class="upload-head"><span class="upload-icon">▧</span><div><strong>Kitap kapağı ekran görüntüsü / fotoğrafı yükle</strong><p>PNG, JPG veya WebP seçin; bilgisayarda Ctrl+V ile ekran görüntüsü de yapıştırabilirsiniz. Metin telefonunuzda/tarayıcınızda okunur, yalnızca kaydettiğiniz küçük kapak görüntüsü paylaşılır.</p></div></div><div class="upload-options"><label class="upload-btn">⇧ Görsel Seç<input type="file" id="coverFile" accept="image/png,image/jpeg,image/webp" hidden></label><label class="upload-btn">◉ Kamera ile Çek<input type="file" id="cameraFile" accept="image/*" capture="environment" hidden></label><button type="button" id="ocrBtn" class="upload-btn recognition-btn">⌕ Görüntüden Bilgileri Tanı</button></div><div class="preview-wrap" id="previewWrap" hidden><img id="coverPreview" alt="Yeni kitap kapağı önizlemesi"><div><strong>Kapak seçildi</strong><span id="fileName"></span><small id="ocrStatus">OCR için internet gerekir.</small></div></div><label class="full-label recognized-text">Tanınan metin (gerekirse düzeltin)<textarea id="ocrText" rows="3" placeholder="Kapaktan tanınan metin burada görünür..."></textarea></label><button type="button" id="catalogSearchBtn" class="outline-button">⌕ Bu metinle kitap kataloğunda ara</button><div id="catalogResults" class="catalog-results"></div></div><div class="form-grid"><label>Kitap Adı <b>*</b><input id="fieldTitle" required maxlength="200" placeholder="Kitabın adı"></label><label>Yazar<input id="fieldAuthor" maxlength="160" placeholder="Yazar adı"></label><label>ISBN<input id="fieldISBN" maxlength="20" inputmode="numeric" placeholder="978..."></label><label>Yayınevi<input id="fieldPublisher" maxlength="120" placeholder="Yayınevi"></label><label>Basım Yılı<input id="fieldYear" inputmode="numeric" maxlength="4" placeholder="2026"></label><label>Tür / Kategori<input id="fieldGenre" maxlength="80" placeholder="Roman, Polisiye..."></label><label>Okuma Durumu<select id="fieldStatus"><option>Okunacak</option><option>Okunuyor</option><option>Okundu</option><option>Yarım bırakıldı</option><option>Ödünç Verildi</option></select></label><label>Adet<input id="fieldCopies" type="number" min="1" max="99" value="1"></label><label class="full-label">Kitabın Konusu<textarea id="fieldDescription" rows="4" placeholder="Kısa kitap özeti..."></textarea></label><label class="full-label">Notlar<textarea id="fieldNotes" rows="3" placeholder="Kitapla ilgili kişisel notlar..."></textarea></label><label class="form-check"><input id="fieldFavorite" type="checkbox"> ♡ Favori Kitaplarım'a ekle</label></div><div id="formDuplicate" class="form-duplicate" hidden></div><div class="form-actions"><button class="outline-button" type="button" data-close="editorDialog">Vazgeç</button><button class="primary-cta" type="submit" id="saveBookBtn">Kitaplığa Kaydet ↗</button></div></form></div></dialog>
+<script src="./js/app.js" defer></script>
+</body>
+</html>
