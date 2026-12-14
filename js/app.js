@@ -3,7 +3,7 @@
   'use strict';
   const $ = (selector, root=document) => root.querySelector(selector);
   const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
-  const STATUSES = ['Okunacak','Okunuyor','Okundu','Yarım bırakıldı','Ödünç Verildi'];
+  const STATUSES = ['Okunacak','Kitaplığımda','Okundu','Okunuyor','Ödünç Verildi'];
   const SESSION_KEY = 'bc_github_pat_session_v1';
   const state = { books:[], view:'all', filter:'', sort:'title', query:'', config:null, token:null, user:null, sha:null, detailId:null, editId:null, imageFile:null, imagePreviewURL:null, externalCover:'', pendingOCR:false, saving:false, lastRemoteError:false, loaded:false };
   let toastTimer, searchTimer;
