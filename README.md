@@ -1,4 +1,47 @@
-# Buket Çalışkan — Kitaplığım v3.0 · Konuları Araştırılmış Katalog (3D GitHub Pages PWA)
+# Buket Çalışkan — Kitaplığım v4.0 | GitHub Yönetici Giriş Hatası Düzeltildi
+
+14 Aralık 2026 · Windows, Android, iPhone için GitHub Pages PWA · Supabase gerektirmez.
+
+## v4.0: giriş ekranı ve oturum onarımı
+
+- **401:** GitHub anahtarının yanlış, iptal edilmiş veya süresinin dolmuş olduğu açıkça bildirilir. **Geçersiz bir anahtar yazılımla geçerli hale getirilemez; yeni PAT oluşturmanız gerekir.**
+- **403:** Depoya erişim/izin sorunu ayrı bildirilir; hız sınırı `X-RateLimit-Remaining: 0` ise geçici hata olarak işlenir.
+- **404:** `config.json` owner/repo/branch veya depo/dosya erişimiyle ilgili ayrı uyarı.
+- Geçici ağ veya GitHub 5xx hatalarında saklanan token **silinmez**; yönetici yetkileri doğrulanana kadar *ziyaretçi modunda* kalınır ve **Kayıtlı oturumu yeniden dene** ile doğrulama yeniden yapılır.
+- **Eski hatalı `repo.permissions.push` zorunlu kontrolü kaldırıldı.** Bu alan fine-grained PAT'e göre her zaman kesin yetki göstergesi olmayabilir. GitHub kullanıcı hesabı ve repo okuma erişimi denetlenir; **gerçek dosya yazma izni her kayıt sırasında GitHub sunucusunca uygulanır.**
+- Kullanıcının yanlışlıkla `Bearer ` ön ekiyle yapıştırdığı anahtar temizlenir; GitHub hesap parolasının PAT olmadığı açıklanır.
+- `sessionStorage` anahtarı v3 ile uyumludur. Aynı sekmedeki normal yenilemelerde yeniden doğrulanır. Sekme kapanınca yeniden giriş gerekebilir; “beni sonsuza kadar hatırla” yapılmadı.
+- Giriş penceresine GitHub token oluşturma adımlarını içeren açılır yardım eklendi.
+- **PWA önbellek sürümü v4'e yükseltildi.** CSS/JavaScript varlıklarına sürüm parametresi eklenerek eski yazılımın önbellekten sunulması önlendi.
+- **70 kitap, 70 kapak ve v3'teki özgün konu açıklamaları korunmuştur.** `data/books.json` eski paketle dosya düzeyinde aynıdır.
+
+## En güvenli güncelleme (MEVCUT GitHub kitaplığınıza)
+
+1. Depoda bulunan mevcut `data/books.json` dosyasını ve kapak klasörünü **yedekleyin**.
+2. **`Buket_Caliskan_Kitapligim_v4.0_Sadece_Giris_Duzeltmesi.zip`** içindeki dosyaları deponuzun kök dizinine yükleyin. Bu paket `data/books.json`, `assets/covers`, `assets/logo.webp` veya `config.json` içermez; mevcut kitap/notlar değişmez.
+3. Commit sonrasında sitenizi açın. Eski görünüm görürseniz Chrome / Edge'de `Ctrl+Shift+R`, iPhone Safari'de siteyi yeniden açma veya PWA'yı kaldırıp yeniden ekleme gerekebilir.
+4. Yönetici girişinde yeni veya geçerli bir **GitHub Fine-grained Personal Access Token** kullanın.
+
+**Yeni kurulum:** Tam v4.0 ZIP'ini köke çıkarın; içindeki 70 kitabın verisi depo kökünde başlayacaktır. Önceden kitaplarınız varsa tam paketteki `data/books.json` ile üzerlerine yazmayın.
+
+## Yeni GitHub erişim anahtarı (401 sorununu çözer)
+
+1. https://github.com/settings/personal-access-tokens/new adresini açın (GitHub hesabınıza giriş yapın).
+2. **Resource owner:** `hatemitai` (veya kendi repo sahibiniz).
+3. **Repository access:** `Only select repositories` → `Buket_Kitapligim`.
+4. **Repository permissions → Contents:** `Read and write`.
+5. Geçerlilik süresini seçip **Generate token** tıklayın. `github_pat_...` biçimindeki anahtarı yalnızca cihazınızdaki yönetici giriş ekranına yapıştırın.
+6. `config.json` dosyasında `owner`, `repo`, `branch`, `adminLogin` alanlarının kullandığınız hesap ve depoya ait olduğunu doğrulayın.
+
+**Güvenlik:** `config.json` veya kaynak koda token/parola yazmayın. GitHub anahtarını üçüncü kişilerle paylaşmayın. Bu uygulama kendi OAuth sunucusu olmadan GitHub Pages üzerinde çalışır; GitHub kullanıcı adı/şifresiyle oturum açma yerine kişisel erişim anahtarı kullanır. Sizin yetkilendirmediğiniz kişiler için admin yazma yetkisi oluşturmaz. Gerçek token'ı yalnızca GitHub API doğrulayabilir.
+
+## Test kapsamı
+
+Masaüstü 1440×900 ve mobil 390×844 Chromium simülasyonlarında sahte GitHub API yanıtlarıyla kontrol edildi: 70 kitap, 401/403/404, yanlış GitHub kullanıcısı, eksik `repo.permissions.push` alanı, giriş, yeniden yükleme benzetimi, favori kaydı, ağ kesintisi ve anahtar silmeden yeniden doğrulama, çıkış. JavaScript statik sözdizimi testleri başarılı. **Gerçek GitHub PAT ile canlı doğrulama yapılmadı** (kullanıcının gizli anahtarı bu ortamda yok). Gerçek Android/iOS cihaz testi de yapılmadı.
+
+---
+
+# Önceki sürümden devralınan özellikler (v3.0)
 
 GitHub Pages üzerinde çalışan, Windows / Android / iPhone uyumlu **Progressive Web App (PWA)**. Ücretsiz statik barındırma; Supabase, haricî veritabanı ve özel sunucu gerekmez. Yönetici yazma işlemleri için yalnızca GitHub erişim anahtarı gerekir. **Yönetici yazma yetkisi doğrudan GitHub tarafından doğrulanır.**
 

@@ -1,14 +1,24 @@
-/* Buket Çalışkan Kitaplığım | GitHub Pages PWA | vanilla JS, no Supabase */
+/* Buket Çalışkan Kitaplığım v4.0 | GitHub PAT giriş/oturum düzeltmeleri | GitHub Pages PWA */
 (() => {
   'use strict';
   const $ = (selector, root=document) => root.querySelector(selector);
   const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
-  const STATUSES = ['Okunacak','Kitaplığımda','Okundu','Okunuyor','Ödünç Verildi'];
-  const SESSION_KEY = 'bc_github_pat_session_v1';
-  const state = { books:[], view:'all', filter:'', sort:'title', query:'', config:null, token:null, user:null, sha:null, detailId:null, editId:null, imageFile:null, imagePreviewURL:null, externalCover:'', pendingOCR:false, saving:false, lastRemoteError:false, loaded:false };
+  const STATUSES = ['Okunacak','Okunuyor','Okundu','Yarım bırakıldı','Ödünç Verildi'];
+  const SESSION_KEY = 'bc_github_pat_session_v1'; // Mevcut v3 oturumlarına geriye dönük uyumluluk
+  const state = { books:[], view:'all', filter:'', sort:'title', query:'', config:null, token:null, user:null, sha:null, detailId:null, editId:null, imageFile:null, imagePreviewURL:null, externalCover:'', pendingOCR:false, saving:false, lastRemoteError:false, loaded:false, authChecking:false, writeAccessHint:null };
   let toastTimer, searchTimer;
   const configured = () => !!state.config && /^[a-zA-Z0-9-]+$/.test(state.config.owner) && /^[\w.-]+$/.test(state.config.repo) && /^[\w.-]+$/.test(state.config.branch) && /^[a-zA-Z0-9-]+$/.test(state.config.adminLogin) && !state.config.adminLogin.startsWith('GITHUB_');
   const isAdmin = () => Boolean(state.user && state.token && configured());
+  const readSavedToken = () => {try{return sessionStorage.getItem(SESSION_KEY)||'';}catch{return '';}};
+  const saveToken = (value) => {try{sessionStorage.setItem(SESSION_KEY,value);return true;}catch{return false;}};
+  const forgetToken = () => {try{sessionStorage.removeItem(SESSION_KEY);}catch{/* Oturum depolama kapalı olabilir. */}};
+  const cleanToken = (value) => String(value||'').trim().replace(/^(?:Bearer|token)\s+/i,'').trim();
+  const retryAvailable = () => Boolean(readSavedToken());
+  function updateRetryButton(){const button=$('#retrySavedLogin');if(button)button.hidden=!retryAvailable()||isAdmin();}
+  function showAuthNotice(message='',error=false){
+    const target=$('#loginStatus');if(target){target.textContent=message;target.classList.toggle('auth-status-error',error);}
+    updateRetryButton();
+  }
   const norm = input => String(input || '').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').replace(/\u0307/g,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
   const isbnNorm = input => String(input||'').replace(/[^\dXx]/g,'').toUpperCase();
   const safeCover = src => {
@@ -39,9 +49,8 @@
     try { const res=await fetch('./data/books.json',{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();state.books=validateData(data);state.loaded=true;setSync(navigator.onLine?'Güncel':'Çevrimdışı',!navigator.onLine);}
     catch(e){state.loaded=true;setSync('Veri yüklenemedi',true);toast('Kitaplık verisi yüklenemedi. Bağlantınızı kontrol edin.');}
     render();
-    const existing = sessionStorage.getItem(SESSION_KEY);
-    if(existing){ try{ await githubLogin(existing,true); }catch(e){logout(false);console.warn('Previous session expired:',e.message);} }
-    if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker:',e));
+    if(readSavedToken())await restoreGithubSession();
+    if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js?v=4.0.0',{updateViaCache:'none'}).catch(e=>console.warn('Service worker:',e));
   }
   function bindEvents(){
     $$('[data-view]').forEach(btn=>btn.addEventListener('click',()=>setView(btn.dataset.view)));
@@ -56,6 +65,7 @@
     $('#addBookBtn').addEventListener('click',()=>openEditor(null));
     $('#loginForm').addEventListener('submit',handleLogin);
     $('#logoutBtn').addEventListener('click',()=>{logout();useDialog('loginDialog',false);});
+    $('#retrySavedLogin').addEventListener('click',()=>restoreGithubSession(true));
     $('#bookForm').addEventListener('submit',saveBook);
     $('#coverFile').addEventListener('change',e=>useImage(e.target.files[0]));
     $('#cameraFile').addEventListener('change',e=>useImage(e.target.files[0]));
@@ -73,7 +83,7 @@
     document.addEventListener('paste',e=>{if(!$('#editorDialog').open)return;const file=Array.from(e.clipboardData?.files||[]).find(f=>f.type.startsWith('image/'));if(file){e.preventDefault();useImage(file);}});
     window.addEventListener('scroll',()=>{$('#scrollTop').classList.toggle('visible',scrollY>400);},{passive:true});
     $('#scrollTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
-    window.addEventListener('online',()=>{setSync('Çevrimiçi');if(!isAdmin())refreshPublic().catch(()=>{});});
+    window.addEventListener('online',()=>{setSync('Çevrimiçi');if(!isAdmin()&&readSavedToken())restoreGithubSession().catch(()=>{});else if(!isAdmin())refreshPublic().catch(()=>{});});
     window.addEventListener('offline',()=>setSync('Çevrimdışı',true));
   }
   async function refreshPublic(){const res=await fetch('./data/books.json',{cache:'no-store'});if(res.ok){const data=await res.json();state.books=validateData(data);render();}}
@@ -177,37 +187,100 @@
     else if(q.length>=3){panel.append(el('span','','Bu başlıkla eşleşen kayıt bulunamadı. Yazım farklılıklarını kontrol edin.'));}
     buildMerchants($('#shopLinks'),q);
   }
+  // GitHub hatalarını gerçek nedenlerine göre ayır. Token değeri hiçbir hata/log içine konmaz.
+  function githubFailure(status,data,headers){
+    const apiMessage=String(data?.message||'');
+    const accepted=headers?.get?.('X-Accepted-GitHub-Permissions')||'';
+    const remaining=headers?.get?.('X-RateLimit-Remaining');
+    let message=`GitHub HTTP ${status}: ${apiMessage||'İstek tamamlanamadı.'}`;
+    let kind='access';
+    if(status===401){kind='invalid';message='GitHub 401: Anahtar doğrulanamadı. Yanlış, iptal edilmiş veya süresi dolmuş olabilir. GitHub’da yeni Fine-grained token oluşturup tekrar giriş yapın.';}
+    else if(status===403&&remaining==='0'){kind='transient';message='GitHub API hız sınırına ulaşıldı (403). Daha sonra yeniden deneyin; yeni anahtar oluşturmak gerekli olmayabilir.';}
+    else if(status===403){message='GitHub 403: Erişim engellendi. Token için ilgili deponun seçili olduğundan ve Contents → Read and write izni verildiğinden emin olun.'+(accepted?' Gerekli izin: '+accepted+'.':'');}
+    else if(status===404){message='GitHub 404: Depo veya data/books.json bulunamadı. config.json içindeki owner/repo/branch alanlarını ve token depo erişimini kontrol edin.';}
+    else if(status===409){kind='conflict';message='GitHub 409: Depoda başka bir değişiklik var. Kitaplık verisini güncelleyip tekrar deneyin.';}
+    else if(status===422){message='GitHub 422: Kaydetme isteği reddedildi. Dosya SHA bilgisi, branch koruması veya token yetkilerini kontrol edin.';}
+    else if(status===429||status>=500){kind='transient';message=`GitHub ${status}: Geçici servis/hız sınırı sorunu. Oturum saklanıyor; bağlantı normale dönünce yeniden deneyin.`;}
+    const err=new Error(message);err.status=status;err.authKind=kind;return err;
+  }
   async function api(path,options={}){
     const headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
     if(state.token)headers.Authorization='Bearer '+state.token;
     if(options.body)headers['Content-Type']='application/json';
-    const res=await fetch('https://api.github.com'+path,{...options,headers:{...headers,...options.headers},cache:'no-store'});
+    let res;
+    try {res=await fetch('https://api.github.com'+path,{...options,headers:{...headers,...options.headers},cache:'no-store'});}
+    catch(error){const failure=new Error('GitHub’a bağlantı kurulamadı. İnterneti, VPN/reklam engelleyiciyi ve api.github.com erişimini kontrol edin. Oturum silinmedi.');failure.authKind='transient';failure.status=0;throw failure;}
     if(res.status===204)return {};
     const data=await res.json().catch(()=>({}));
-    if(!res.ok){let message=`GitHub ${res.status}: ${data.message||'İstek başarısız'}`;if(res.status===401)message='GitHub anahtarı geçersiz veya süresi dolmuş.';if(res.status===403)message='GitHub erişimi reddedildi; token izinlerini ve hız sınırını kontrol edin.';if(res.status===404)message='Depo bulunamadı veya bu anahtarın erişim izni yok.';if(res.status===409)message='Kitaplık başka bir oturumda değiştirildi; yeniden yükleyin.';throw new Error(message);}
+    if(!res.ok)throw githubFailure(res.status,data,res.headers);
     return data;
   }
   function repoPath(){const c=state.config;return '/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo);}
   function base64ToUtf8(base64){const s=atob(base64.replace(/\s/g,''));const bytes=Uint8Array.from(s,c=>c.charCodeAt(0));return new TextDecoder('utf-8').decode(bytes);}
   function utf8ToBase64(str){const bytes=new TextEncoder().encode(str);let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw);}
-  async function githubGetBooks(){const data=await api(repoPath()+'/contents/data/books.json?ref='+encodeURIComponent(state.config.branch));if(!data.content||!data.sha)throw new Error('GitHub üzerinde data/books.json bulunamadı.');const books=validateData(JSON.parse(base64ToUtf8(data.content)));return {books,sha:data.sha};}
-  async function githubLogin(token,auto=false){
-    if(!configured())throw new Error('Önce config.json dosyasında GitHub kullanıcı adını, depoyu ve yönetici hesabını ayarlayın.');
-    state.token=token;
+  async function githubGetBooks(){const data=await api(repoPath()+'/contents/data/books.json?ref='+encodeURIComponent(state.config.branch));if(!data.content||!data.sha){const error=new Error('GitHub üzerinde data/books.json dosyası bulunamadı veya okunamadı.');error.authKind='access';throw error;}const books=validateData(JSON.parse(base64ToUtf8(data.content)));return {books,sha:data.sha};}
+  async function githubLogin(rawToken,auto=false){
+    if(!configured())throw new Error('config.json dosyasında GitHub kullanıcı adı, depo ve yönetici hesabını kontrol edin.');
+    if(state.authChecking)return false;
+    const token=cleanToken(rawToken);
+    if(token.length<20||/\s/.test(token)){
+      const err=new Error('Geçerli bir GitHub Personal Access Token girin (örnek: github_pat_...). GitHub hesap parolası veya kullanıcı adı burada çalışmaz.');err.authKind='format';throw err;
+    }
+    state.authChecking=true;state.token=token;
+    showAuthNotice('GitHub hesabı ve depo erişimi doğrulanıyor…');
     try{
-      const user=await api('/user');if(user.login.toLocaleLowerCase('en')!==state.config.adminLogin.toLocaleLowerCase('en'))throw new Error('Bu GitHub hesabı yönetici olarak tanımlanmamış.');
-      const repo=await api(repoPath());if(!repo.permissions?.push)throw new Error('Depoya yazma izni yok. GitHub token için Contents: Read and write yetkisi gerekli.');
-      const remote=await githubGetBooks();state.books=remote.books;state.sha=remote.sha;state.user=user.login;sessionStorage.setItem(SESSION_KEY,token);render();setSync('GitHub bağlı');
-      if(!auto){useDialog('loginDialog',false);toast('Yönetici girişi başarılı: '+user.login);}return true;
-    }catch(e){state.token=null;state.user=null;state.sha=null;sessionStorage.removeItem(SESSION_KEY);throw e;}
+      const user=await api('/user');
+      if(!user?.login||user.login.toLowerCase()!==state.config.adminLogin.toLowerCase()){
+        const err=new Error('Giriş yapılan GitHub hesabı ('+(user?.login||'bilinmiyor')+') yönetici olarak tanımlı değil. config.json → adminLogin: '+state.config.adminLogin);err.authKind='wrongUser';throw err;
+      }
+      const repo=await api(repoPath());
+      const remote=await githubGetBooks();
+      state.books=remote.books;state.sha=remote.sha;state.user=user.login;
+      state.writeAccessHint=typeof repo?.permissions?.push==='boolean'?repo.permissions.push:null;
+      const stored=saveToken(token);
+      render();setSync('GitHub bağlı');
+      showAuthNotice(stored?'Yönetici doğrulandı. Yazma işlemleri GitHub tarafından ayrıca yetkilendirilir.':'Yönetici doğrulandı. Bu tarayıcı oturum saklamayı engelliyor; yenileme sonrası yeniden giriş gerekebilir.');
+      if(!auto){useDialog('loginDialog',false);toast('Yönetici girişi başarılı: '+user.login);}
+      return true;
+    }catch(e){
+      state.token=null;state.user=null;state.sha=null;state.writeAccessHint=null;
+      // Geçersiz/başka kullanıcıya ait token silinir; ağ veya geçici API arızasında KORUNUR.
+      if(['invalid','wrongUser','format'].includes(e.authKind))forgetToken();
+      render();
+      showAuthNotice(e.message,true);
+      throw e;
+    }finally{state.authChecking=false;updateRetryButton();}
   }
-  async function handleLogin(e){e.preventDefault();const token=$('#githubToken').value.trim(),button=$('#loginSubmit');$('#loginError').textContent='';button.disabled=true;button.textContent='Doğrulanıyor...';try{await githubLogin(token);$('#githubToken').value='';}catch(e){$('#loginError').textContent=alertText(e);}finally{button.disabled=false;button.textContent='GitHub ile doğrula →';}}
-  function logout(showToast=true){state.token=null;state.user=null;state.sha=null;sessionStorage.removeItem(SESSION_KEY);render();setSync(navigator.onLine?'Ziyaretçi':'Çevrimdışı',!navigator.onLine);if(showToast)toast('Yönetici oturumu kapatıldı.');refreshPublic().catch(()=>{});}
+  async function restoreGithubSession(showDialog=false){
+    const saved=readSavedToken();if(!saved||state.authChecking||isAdmin())return;
+    setSync('Oturum doğrulanıyor…');
+    try{await githubLogin(saved,true);if(showDialog){useDialog('loginDialog',false);toast('Kayıtlı yönetici oturumu doğrulandı.');}}
+    catch(e){
+      if(e.authKind==='transient'||e.authKind==='access'||e.authKind==='conflict'){
+        setSync('Giriş tekrar denenebilir',true);
+        if(showDialog){useDialog('loginDialog');$('#loginError').textContent=e.message;}
+      }else{setSync('Yönetici girişi gerekli');if(showDialog){useDialog('loginDialog');$('#loginError').textContent=e.message;}}
+    }
+  }
+  async function handleLogin(event){
+    event.preventDefault();const token=$('#githubToken').value,button=$('#loginSubmit');
+    $('#loginError').textContent='';button.disabled=true;button.textContent='GitHub doğrulanıyor…';
+    try{await githubLogin(token);$('#githubToken').value='';}
+    catch(e){$('#loginError').textContent=alertText(e);}
+    finally{button.disabled=false;button.textContent='GitHub ile doğrula →';}
+  }
+  function logout(showToast=true){
+    state.token=null;state.user=null;state.sha=null;state.writeAccessHint=null;forgetToken();
+    render();showAuthNotice('Oturum kapatıldı.');setSync(navigator.onLine?'Ziyaretçi':'Çevrimdışı',!navigator.onLine);
+    if(showToast)toast('Yönetici oturumu kapatıldı.');refreshPublic().catch(()=>{});
+  }
   function openLogin(){
     $('#loginError').textContent='';$('#loginSignedIn').hidden=!isAdmin();$('#loginForm').hidden=isAdmin();
     $('#signedInAs').textContent=isAdmin()?'● GitHub yönetici hesabı: '+state.user:'';
     if(!configured())$('#loginError').textContent='Kurulum gerekli: config.json içindeki owner, repo ve adminLogin alanlarını GitHub üzerinden düzenleyin.';
-    useDialog('loginDialog');
+    else if(retryAvailable()&&!isAdmin())showAuthNotice('Önceki oturumun anahtarı saklanıyor. “Kayıtlı oturumu yeniden dene” düğmesini kullanabilirsiniz.');
+    else if(!isAdmin())showAuthNotice('GitHub hesabı şifresi değil, yalnızca ilgili depoya yetkili Personal Access Token kullanın.');
+    updateRetryButton();useDialog('loginDialog');
   }
   async function githubWrite(path,content,sha,message){
     if(!isAdmin())throw new Error('Yönetici oturumu gerekli.');

@@ -1,9 +1,9 @@
 'use strict';
-const CACHE = 'buket-kitapligi-shell-v3';
+const CACHE = 'buket-kitapligi-shell-v4-20261214';
 const BASE = new URL('./', self.location.href);
-const SHELL = ['./','./index.html','./css/styles.css','./css/kitaplik-3d.css','./js/app.js','./assets/logo.webp','./assets/icons/icon-192.png','./assets/icons/icon-512.png','./manifest.webmanifest','./data/books.json','./config.json'];
+const SHELL = ['./','./index.html','./css/styles.css?v=4.0.0','./css/kitaplik-3d.css?v=4.0.0','./js/app.js?v=4.0.0','./assets/logo.webp','./assets/icons/icon-192.png','./assets/icons/icon-512.png','./manifest.webmanifest','./data/books.json','./config.json'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(()=>self.skipWaiting())); });
-self.addEventListener('activate', event => { event.waitUntil(Promise.all([caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()])); });
+self.addEventListener('activate', event => { event.waitUntil(Promise.all([caches.keys().then(keys => Promise.all(keys.filter(k=>k.startsWith('buket-kitapligi-shell-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()])); });
 self.addEventListener('fetch', event => {
  const r=event.request; if(r.method!=='GET')return;
  const url=new URL(r.url); if(url.origin!==self.location.origin||!url.pathname.startsWith(BASE.pathname))return;
