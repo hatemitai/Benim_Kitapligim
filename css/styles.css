@@ -13,3 +13,10 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 /* Dialog controls must remain above the cover column on narrow displays. */
 .dialog-close{z-index:10}
+
+/* v3: bibliographic sources and confidence indicators in the book detail */
+.detail-source{font-size:11px;line-height:1.7;margin:-2px 0 13px;color:#87796f}
+.detail-source a{color:#8b5b3e;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;font-weight:700;overflow-wrap:anywhere}
+.detail-source a:hover{color:#603820}
+.summary-review{display:block;border-left:3px solid #c48c47;padding:7px 9px;background:#fff1db;color:#785c37;border-radius:4px}
+.summary-editorial{font-style:italic;color:#8c817a}

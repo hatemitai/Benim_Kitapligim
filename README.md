@@ -1,6 +1,17 @@
-# Buket Çalışkan — Kitaplığım v2.0 (3D GitHub Pages PWA)
+# Buket Çalışkan — Kitaplığım v3.0 · Konuları Araştırılmış Katalog (3D GitHub Pages PWA)
 
 GitHub Pages üzerinde çalışan, Windows / Android / iPhone uyumlu **Progressive Web App (PWA)**. Ücretsiz statik barındırma; Supabase, haricî veritabanı ve özel sunucu gerekmez. Yönetici yazma işlemleri için yalnızca GitHub erişim anahtarı gerekir. **Yönetici yazma yetkisi doğrudan GitHub tarafından doğrulanır.**
+
+
+## v3.0 — Araştırılmış kitap konuları (14 Aralık 2026)
+
+- **70 kitabın tamamında “Konu” alanı özgün, spoiler içermeyen Türkçe açıklamalarla dolduruldu.** Konular, kapak eşleşmeleri ve kitap/yayınevi tanıtımları üzerinden derlendi; yayıncı metinleri aynen kopyalanmadı.
+- **69 kitapta** ayrıntı panelinden açılabilen bir **“Konu kaynağını görüntüle”** bağlantısı bulunur. Bunların bir bölümü yayınevi sayfaları, diğerleri kitap mağazası ve katalog kayıtlarıdır; edisyon/kapak varyasyonları olabileceğinden özgün baskı bilgileri yönetici tarafından teyit edilebilir.
+- **“Son Koloni”** başlıklı görselin yazar/edisyon bilgisi güvenilir biçimde eşleştirilemediği için olay örgüsü uydurulmadı: bu kayıt ayrıntıda **“Doğrulanamadı”** uyarısı gösterir.
+- 32 kayıt üzerinde başlık/yazar düzeltmesi yapıldı; varsa önceki başlık `oldTitle` alanında korundu ve arama/mükerrer kontrolü bu eski başlığı da tarar.
+- **Veri kaybına karşı:** Daha önce GitHub üzerinden yeni kitap/not eklediyseniz bu ZIP'teki `data/books.json` dosyasıyla doğrudan üzerine yazmayın. Önce mevcut veriyi yedekleyin, yeni açıklamaları *kitap ID'sine göre* birleştirin.
+- Ayrıntılı yazar, kaynak ve konu kontrol çizelgesi: `KONU_KAYNAK_RAPORU.csv`.
+- Kaynaklar uygulama ziyaretçilerine açık olduğu için kişisel değerlendirmeler değil, genel kitap katalog bilgileri kullanılmıştır.
 
 ## Pakette neler var?
 

@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'buket-kitapligi-shell-v2';
+const CACHE = 'buket-kitapligi-shell-v3';
 const BASE = new URL('./', self.location.href);
 const SHELL = ['./','./index.html','./css/styles.css','./css/kitaplik-3d.css','./js/app.js','./assets/logo.webp','./assets/icons/icon-192.png','./assets/icons/icon-512.png','./manifest.webmanifest','./data/books.json','./config.json'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(()=>self.skipWaiting())); });

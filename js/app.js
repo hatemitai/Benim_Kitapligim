@@ -31,7 +31,7 @@
     return data.books.filter(b => {
       if(!b || typeof b!=='object' || typeof b.id!=='string' || typeof b.title!=='string' || !b.title.trim() || seen.has(b.id))return false;
       seen.add(b.id);return true;
-    }).map(b=>({id:b.id,title:b.title.slice(0,200),author:String(b.author||'').slice(0,160),isbn:String(b.isbn||'').slice(0,20),publisher:String(b.publisher||'').slice(0,120),year:String(b.year||'').slice(0,4),genre:String(b.genre||'').slice(0,80),status:STATUSES.includes(b.status)?b.status:'Okunacak',notes:String(b.notes||'').slice(0,10000),description:String(b.description||'').slice(0,15000),copies:Math.max(1,Math.min(99,Number(b.copies)||1)),favorite:!!b.favorite,cover:String(b.cover||''),addedAt:String(b.addedAt||''),verified:!!b.verified}));
+    }).map(b=>({id:b.id,title:b.title.slice(0,200),author:String(b.author||'').slice(0,160),isbn:String(b.isbn||'').slice(0,20),publisher:String(b.publisher||'').slice(0,120),year:String(b.year||'').slice(0,4),genre:String(b.genre||'').slice(0,80),status:STATUSES.includes(b.status)?b.status:'Okunacak',notes:String(b.notes||'').slice(0,10000),description:String(b.description||'').slice(0,15000),copies:Math.max(1,Math.min(99,Number(b.copies)||1)),favorite:!!b.favorite,cover:String(b.cover||''),addedAt:String(b.addedAt||''),verified:!!b.verified,oldTitle:String(b.oldTitle||'').slice(0,200),summarySource:/^https:\/\/[^\s"'<>]+$/.test(String(b.summarySource||''))?String(b.summarySource):'',summaryStatus:['source','editorial','review'].includes(b.summaryStatus)?b.summaryStatus:'editorial',summaryUpdatedAt:String(b.summaryUpdatedAt||'').slice(0,10)}));
   }
   async function init(){
     bindEvents();
@@ -102,16 +102,16 @@
     return state.books.filter(b=>{
       if(b.id===excludeId)return false;
       if(i.length>=10 && isbnNorm(b.isbn)===i)return true;
-      const name=norm(b.title),author=norm(b.author);
-      if(q && name===q)return true;
-      if(q.length>=4 && (name.includes(q)||q.includes(name) && name.length>=6))return true;
+      const names=[norm(b.title),norm(b.oldTitle)].filter(Boolean);
+      if(q && names.some(name=>name===q))return true;
+      if(q.length>=4 && names.some(name=>name.includes(q)||(q.includes(name)&&name.length>=6)))return true;
       return false;
     });
   }
   function filterBooks(){
     let books=state.books.filter(b=>state.view!=='favorites'||b.favorite);
     if(state.filter)books=books.filter(b=>b.status===state.filter);
-    if(state.query){const q=norm(state.query),isbn=isbnNorm(state.query);books=books.filter(b=>norm([b.title,b.author,b.genre,b.publisher].join(' ')).includes(q)||isbn.length>=4 && isbnNorm(b.isbn).includes(isbn));}
+    if(state.query){const q=norm(state.query),isbn=isbnNorm(state.query);books=books.filter(b=>norm([b.title,b.oldTitle,b.author,b.genre,b.publisher].join(' ')).includes(q)||isbn.length>=4 && isbnNorm(b.isbn).includes(isbn));}
     const tr=(a,b)=>String(a||'').localeCompare(String(b||''),'tr',{sensitivity:'base'});
     if(state.sort==='author')books.sort((a,b)=>tr(a.author,b.author)||tr(a.title,b.title));
     else if(state.sort==='newest')books.sort((a,b)=>String(b.addedAt).localeCompare(String(a.addedAt))||tr(a.title,b.title));
@@ -146,6 +146,17 @@
     const image=$('#detailCover');image.hidden=!safeCover(b.cover);image.src=safeCover(b.cover)||'';$('#detailCoverFallback').hidden=!!safeCover(b.cover);image.onerror=()=>{image.hidden=true;$('#detailCoverFallback').hidden=false;};
     const tags=$('#detailTags');tags.replaceChildren();[b.status, b.copies>1?b.copies+' adet':'', b.favorite?'♥ Favorim':''].filter(Boolean).forEach(t=>tags.append(el('span','',t)));
     $('#detailDescription').textContent=b.description?.trim()||'Kitabın konusu henüz eklenmemiş. Yönetici katalogdan konuyu doldurabilir veya elle yazabilir.';
+    const provenance=$('#detailSummarySource');provenance.replaceChildren();
+    if(b.summaryStatus==='review'){
+      provenance.append(el('span','summary-review','⚠ Konu / bibliyografya doğrulanamadı. Yönetici kontrolü gerekli.'));
+    }else if(b.summarySource){
+      // Never inject untrusted HTML. The source URL is checked on load.
+      const link=el('a','summary-source-link','Konu kaynağını görüntüle ↗');
+      link.href=b.summarySource;link.target='_blank';link.rel='noopener noreferrer';
+      provenance.append(link);
+    }else{
+      provenance.append(el('span','summary-editorial','Editoryal konu özeti; kaynak bağlantısı belirtilmemiş.'));
+    }
     $('#detailStatus').textContent=b.status||'Okunacak';
     $('#detailNotes').textContent=b.notes?.trim()||'Bu kitap için henüz kişisel not eklenmemiş.';
     const meta=[['ISBN',b.isbn],['Yayınevi',b.publisher],['Basım Yılı',b.year]].filter(pair=>pair[1]);$('#detailMeta').textContent=meta.map(([k,v])=>`${k}: ${v}`).join(' · ');
@@ -355,7 +366,8 @@
   async function saveBook(event){
     event.preventDefault();if(!isAdmin()||state.saving)return;
     const id=state.editId||('kitap-'+(crypto.randomUUID?.()||Date.now().toString(36)));
-    const input={id,title:$('#fieldTitle').value.trim(),author:$('#fieldAuthor').value.trim(),isbn:isbnNorm($('#fieldISBN').value),publisher:$('#fieldPublisher').value.trim(),year:$('#fieldYear').value.trim(),genre:$('#fieldGenre').value.trim(),status:$('#fieldStatus').value,notes:$('#fieldNotes').value.trim(),description:$('#fieldDescription').value.trim(),copies:Number($('#fieldCopies').value),favorite:$('#fieldFavorite').checked,verified:true,cover:bookById(id)?.cover||state.externalCover||'',addedAt:bookById(id)?.addedAt||new Date().toISOString()};
+    const previous=bookById(id);
+    const input={id,title:$('#fieldTitle').value.trim(),author:$('#fieldAuthor').value.trim(),isbn:isbnNorm($('#fieldISBN').value),publisher:$('#fieldPublisher').value.trim(),year:$('#fieldYear').value.trim(),genre:$('#fieldGenre').value.trim(),status:$('#fieldStatus').value,notes:$('#fieldNotes').value.trim(),description:$('#fieldDescription').value.trim(),copies:Number($('#fieldCopies').value),favorite:$('#fieldFavorite').checked,verified:true,cover:bookById(id)?.cover||state.externalCover||'',addedAt:previous?.addedAt||new Date().toISOString(),oldTitle:previous?.oldTitle||'',summarySource:previous && $('#fieldDescription').value.trim()===previous.description?previous.summarySource:'',summaryStatus:previous && $('#fieldDescription').value.trim()===previous.description?previous.summaryStatus:'editorial',summaryUpdatedAt:new Date().toISOString().slice(0,10)};
     if(!input.title){toast('Kitap adı zorunludur.');$('#fieldTitle').focus();return;}
     if(!Number.isInteger(input.copies)||input.copies<1||input.copies>99){toast('Adet 1 ile 99 arasında olmalıdır.');return;}
     const matches=findMatches(input.title,input.isbn,id);
